@@ -6,9 +6,9 @@ a checagem dos documentos indispensáveis, grava uma "solicitação" no reposit�
 privado (solicitacoes/<id>.json) e, na aba Administrar, a equipe transforma a
 solicitação em ficha de processo e em cadastro pré-preenchido.
 
-Nada de upload de documento pessoal aqui: só dados e a resposta "tenho / preciso
-providenciar / não sei" para cada documento. Os documentos em si chegam depois,
-pelo canal combinado com a equipe.
+Para cada documento indispensável, a pessoa diz "tenho / preciso providenciar /
+não sei" e, se já tiver o arquivo (PDF ou foto), pode anexar na hora. Os anexos vão
+para solicitacoes/<id>/ no repositório privado, ao lado do JSON da solicitação.
 """
 from __future__ import annotations
 
@@ -23,6 +23,11 @@ UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "
        "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"]
 ESTADO_CIVIL = ["Solteiro(a)", "Casado(a)", "União estável", "Divorciado(a)", "Viúvo(a)"]
 OPCOES_DOC = ["Tenho em mãos", "Preciso providenciar", "Não sei o que é"]
+TIPOS_ANEXO = ["pdf", "jpg", "jpeg", "png"]
+MAX_MB_ANEXO = 10          # por arquivo
+MAX_ARQS_POR_DOC = 4
+NOME_CURTO = {"matricula": "Certidão de matrícula", "ccir": "CCIR", "nirf": "NIRF / certidão negativa",
+              "identidade": "Identidade (RG ou CNH)", "conjuge": "Identidade e CPF do cônjuge"}
 # documentos indispensáveis (ordem de exibição); o do cônjuge só aparece se o imóvel for bem comum
 DOCUMENTOS = [
     ("matricula", "Certidão de matrícula do imóvel, registrada em cartório, no nome do(a) proprietário(a)",
@@ -121,6 +126,9 @@ def render(gravar, cabecalho_html: str, verde: str, magenta: str, pastel: str = 
             "conferência dos documentos e a definição do limite da reserva.\n\n"
             "**Enquanto isso**, se você marcou algum documento como “preciso providenciar”, já pode "
             "começar a providenciá-lo — a lista está logo abaixo.")
+        if sol.get("anexos"):
+            st.markdown("**Arquivos recebidos:**\n\n- " + "\n- ".join(
+                f"{a['nome_original']} ({a['tamanho'] / 1024:.0f} KB)" for a in sol["anexos"]))
         pend = [t for k, t, _ in DOCUMENTOS if sol["documentos"].get(k) == "Preciso providenciar"]
         if pend:
             st.markdown("**Para providenciar:**\n\n- " + "\n- ".join(pend))
@@ -131,7 +139,8 @@ def render(gravar, cabecalho_html: str, verde: str, magenta: str, pastel: str = 
     st.markdown(
         '<div class="fm-intro">Este formulário leva <b>uns 10 minutos</b>. Ele serve para a equipe '
         'do Programa Jurema conhecer você, a sua propriedade e a reserva que você quer criar, e para '
-        'ver quais documentos já estão em mãos. <b>Não é preciso anexar nada agora.</b> Os campos com '
+        'ver quais documentos já estão em mãos. Se já tiver os documentos digitalizados (PDF ou foto), '
+        'pode <b>anexar aqui mesmo</b>; se não, tudo bem — a equipe combina com você depois. Os campos com '
         '* são obrigatórios.</div>', unsafe_allow_html=True)
 
     with st.form("fm_rppn", border=False):
@@ -185,10 +194,14 @@ def render(gravar, cabecalho_html: str, verde: str, magenta: str, pastel: str = 
 
         bloco = st.container(border=True)
         bloco.markdown("### 4. Documentos indispensáveis para começar")
-        bloco.caption("Marque a situação de cada um. Se marcar “preciso providenciar”, a equipe orienta como obter.")
-        docs = {}
+        bloco.caption("Marque a situação de cada um. Se marcar “preciso providenciar”, a equipe orienta como obter. "
+                      "Quem já tiver o documento digitalizado pode anexar (PDF ou foto, até "
+                      f"{MAX_MB_ANEXO} MB por arquivo).")
+        docs, anexos = {}, {}
         for k, titulo, ajuda in DOCUMENTOS:
             docs[k] = bloco.radio(titulo, OPCOES_DOC, horizontal=True, help=ajuda, key=f"fm_doc_{k}")
+            anexos[k] = bloco.file_uploader(f"Anexar: {NOME_CURTO[k]} (opcional — PDF ou foto)",
+                                            type=TIPOS_ANEXO, accept_multiple_files=True, key=f"fm_anx_{k}")
         obs = bloco.text_area("Alguma observação? (divergência de área ou nome entre documentos, inventário, usufruto…)",
                            height=80)
 
@@ -216,13 +229,17 @@ def render(gravar, cabecalho_html: str, verde: str, magenta: str, pastel: str = 
             "rppn": {"nome": r_nome.strip(), "area_ha": _num(r_area), "limite": r_limite, "motivacao": r_motivo.strip()},
             "documentos": docs, "observacoes": obs.strip(), "consentimento": bool(consent),
         }
-        erros = validar(sol)
+        arquivos, erros_anx = montar_anexos(sol, anexos)
+        erros = validar(sol) + erros_anx
         if erros:
             st.error("**Confira os pontos abaixo e envie de novo:**\n\n- " + "\n- ".join(erros))
             return
+        arquivos[f"{PASTA}/{sol['id']}.json"] = json.dumps(sol, ensure_ascii=False, indent=1)
         try:
-            gravar({f"{PASTA}/{sol['id']}.json": json.dumps(sol, ensure_ascii=False, indent=1)},
-                   f"Solicitação de RPPN: {sol['imovel']['nome']} ({sol['imovel']['municipio']}/{sol['imovel']['uf']})")
+            with st.spinner("Enviando…" + (f" ({len(sol['anexos'])} arquivo(s) anexado(s))" if sol["anexos"] else "")):
+                gravar(arquivos,
+                       f"Solicitação de RPPN: {sol['imovel']['nome']} ({sol['imovel']['municipio']}/{sol['imovel']['uf']})"
+                       + (f" + {len(sol['anexos'])} anexo(s)" if sol["anexos"] else ""))
         except Exception as e:
             st.error(f"Não foi possível enviar agora ({e}). Tente de novo em alguns minutos ou escreva para "
                      "a equipe do Programa Jurema.")
@@ -232,12 +249,43 @@ def render(gravar, cabecalho_html: str, verde: str, magenta: str, pastel: str = 
 
 
 # ---------------------------------------------------------------- uso interno
+def montar_anexos(sol: dict, anexos: dict) -> tuple[dict, list[str]]:
+    """{documento: [arquivos enviados]} -> ({caminho: bytes}, erros). Preenche sol["anexos"] e marca
+    "Tenho em mãos" em quem anexou. Cada arquivo precisa ter .name e .getvalue()."""
+    arquivos, lista, erros = {}, [], []
+    for k, ups in (anexos or {}).items():
+        ups = ups or []
+        if len(ups) > MAX_ARQS_POR_DOC:
+            erros.append(f"No máximo {MAX_ARQS_POR_DOC} arquivos para “{NOME_CURTO.get(k, k)}”.")
+            continue
+        for n, up in enumerate(ups, start=1):
+            dados_arq = up.getvalue()
+            if len(dados_arq) > MAX_MB_ANEXO * 1024 * 1024:
+                erros.append(f"O arquivo “{up.name}” passa de {MAX_MB_ANEXO} MB.")
+                continue
+            ext = (up.name.rsplit(".", 1)[-1] if "." in up.name else "bin").lower()[:5]
+            if ext not in TIPOS_ANEXO:
+                erros.append(f"O arquivo “{up.name}” não é PDF, JPG ou PNG.")
+                continue
+            caminho = f"{PASTA}/{sol['id']}/{k}_{n}.{ext}"
+            arquivos[caminho] = dados_arq
+            lista.append({"documento": k, "nome_original": up.name, "caminho": caminho, "tamanho": len(dados_arq)})
+        if ups and sol["documentos"].get(k) != "Tenho em mãos":
+            sol["documentos"][k] = "Tenho em mãos"     # anexou = tem em mãos
+    sol["anexos"] = lista
+    return arquivos, erros
+
+
 def resumo_documentos(sol: dict) -> str:
     linhas = []
+    n_anx = {}
+    for a in sol.get("anexos", []):
+        n_anx[a["documento"]] = n_anx.get(a["documento"], 0) + 1
     for k, titulo, _ in DOCUMENTOS:
         if k == "conjuge" and sol["imovel"].get("bem_comum") != "Sim":
             continue
-        linhas.append(f"- {titulo.split(' — ')[0].split(',')[0]}: **{sol['documentos'].get(k, '—')}**")
+        linhas.append(f"- {titulo.split(' — ')[0].split(',')[0]}: **{sol['documentos'].get(k, '—')}**"
+                      + (f" · {n_anx[k]} arquivo(s) anexado(s)" if n_anx.get(k) else ""))
     return "\n".join(linhas)
 
 

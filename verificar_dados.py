@@ -271,6 +271,9 @@ def checar_solicitacoes(pasta: Path):
             aviso(f"solicitacoes/{p.name}: CPF do proprietário fora do padrão (11 dígitos)")
         if s.get("processo_id") and s.get("status") == "nova":
             aviso(f"solicitacoes/{p.name}: tem ficha de processo mas status 'nova'")
+        for anx in s.get("anexos", []):
+            if not (pasta / anx.get("caminho", "")).exists():
+                erro(f"solicitacoes/{p.name}: anexo listado mas ausente: {anx.get('caminho')}")
         n_ok += 1
     ok(f"solicitacoes/: {len(arqs)} solicitação(ões) de proprietários lidas")
 

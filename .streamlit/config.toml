@@ -3,6 +3,7 @@
 # Cloud — padrão #29 da skill). Porta local via CLI.
 [server]
 enableStaticServing = true
+maxUploadSize = 10   # MB por arquivo (anexos do formulário)
 
 [theme]
 primaryColor = "#E0457B"

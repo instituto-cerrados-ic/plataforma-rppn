@@ -92,6 +92,26 @@ def carregar(nome: str):
     return json.load(open(arq, encoding="utf-8")) if arq.exists() else None
 
 
+def baixar(nome: str) -> bytes | None:
+    """Conteúdo binário de um arquivo (ex.: anexo de solicitação), ou None se não existe."""
+    c = _cfg()
+    if not c:
+        p = DADOS_LOCAL / nome
+        return p.read_bytes() if p.exists() else None
+    h = _headers(c["token"])
+    r = requests.get(API.format(repo=c["repo"], caminho=nome), headers=h,
+                     params={"ref": c["branch"]}, timeout=60)
+    if r.status_code == 404:
+        return None
+    r.raise_for_status()
+    j = r.json()
+    if j.get("encoding") == "base64" and j.get("content"):
+        return base64.b64decode(j["content"])
+    r2 = requests.get(j["download_url"], headers=h, timeout=120)
+    r2.raise_for_status()
+    return r2.content
+
+
 def listar(pasta: str) -> list[str]:
     """Nomes dos arquivos .json dentro de `pasta` (ex.: 'solicitacoes'), ordenados."""
     c = _cfg()
@@ -106,15 +126,18 @@ def listar(pasta: str) -> list[str]:
     return sorted(x["name"] for x in r.json() if isinstance(x, dict) and x.get("name", "").endswith(".json"))
 
 
-def gravar(arquivos: dict[str, str], mensagem: str) -> str:
-    """Grava {nome: conteúdo_texto}. -> descrição de onde foi gravado.
-    Levanta RuntimeError se a API do GitHub recusar."""
+def gravar(arquivos: dict, mensagem: str) -> str:
+    """Grava {nome: conteúdo} — texto (str) ou binário (bytes, ex.: PDF/JPG anexados).
+    -> descrição de onde foi gravado. Levanta RuntimeError se a API do GitHub recusar."""
     c = _cfg()
     if not c:
         DADOS_LOCAL.mkdir(exist_ok=True)
         for nome, conteudo in arquivos.items():
             (DADOS_LOCAL / nome).parent.mkdir(parents=True, exist_ok=True)
-            (DADOS_LOCAL / nome).write_text(conteudo, encoding="utf-8")
+            if isinstance(conteudo, bytes):
+                (DADOS_LOCAL / nome).write_bytes(conteudo)
+            else:
+                (DADOS_LOCAL / nome).write_text(conteudo, encoding="utf-8")
         return "gravado na pasta local dados/ (sem token do GitHub)"
     h = _headers(c["token"])
     for nome, conteudo in arquivos.items():
@@ -123,8 +146,9 @@ def gravar(arquivos: dict[str, str], mensagem: str) -> str:
         sha = r.json().get("sha") if r.status_code == 200 else None
         if r.status_code not in (200, 404):
             raise RuntimeError(f"GitHub GET {nome}: HTTP {r.status_code} — {r.text[:200]}")
+        _bytes = conteudo if isinstance(conteudo, bytes) else conteudo.encode("utf-8")
         body = {"message": mensagem, "branch": c["branch"],
-                "content": base64.b64encode(conteudo.encode("utf-8")).decode()}
+                "content": base64.b64encode(_bytes).decode()}
         if sha:
             body["sha"] = sha
         r = requests.put(url, headers=h, json=body, timeout=60)

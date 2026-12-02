@@ -1372,6 +1372,25 @@ with abas[8]:
                 st.markdown("**Documentos (resposta do proprietário):**\n" + FM.resumo_documentos(s))
                 if s.get("observacoes"):
                     st.caption("Observações: " + s["observacoes"])
+                if s.get("anexos"):
+                    _rot = {k: t.split(" — ")[0].split(",")[0] for k, t, _ in FM.DOCUMENTOS}
+                    st.markdown(f"**Anexos enviados ({len(s['anexos'])}):**")
+                    _cols = st.columns(min(3, len(s["anexos"])))
+                    for _i, _anx in enumerate(s["anexos"]):
+                        with _cols[_i % len(_cols)]:
+                            if st.button(f"{_rot.get(_anx['documento'], _anx['documento'])} · {_anx['nome_original'][:28]}",
+                                         icon=":material/download:", key=f"anx_{s['id']}_{_i}", use_container_width=True):
+                                try:
+                                    _bin = DR.baixar(_anx["caminho"])
+                                except Exception as e:
+                                    _bin = None
+                                    st.error(f"Falha ao buscar o arquivo: {e}")
+                                if _bin:
+                                    ss[f"anx_bin_{s['id']}_{_i}"] = _bin
+                            if ss.get(f"anx_bin_{s['id']}_{_i}"):
+                                st.download_button("Baixar", ss[f"anx_bin_{s['id']}_{_i}"],
+                                                   file_name=_anx["nome_original"], key=f"anx_dl_{s['id']}_{_i}",
+                                                   use_container_width=True)
                 if s.get("processo_id"):
                     st.caption(f"Ficha de processo criada (id {s['processo_id']}) — veja na aba Processos.")
                 b1, b2, b3, _ = st.columns([1.4, 1.4, 1, 2])

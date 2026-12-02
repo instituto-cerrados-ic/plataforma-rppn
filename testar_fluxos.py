@@ -235,6 +235,17 @@ def t_formulario():
     # validação pega erro
     ruim = json.loads(json.dumps(sol)); ruim["proprietario"]["cpf"] = "111"; ruim["consentimento"] = False
     assert len(FM.validar(ruim)) >= 2
+    # anexos: monta caminhos, marca "tenho em mãos", rejeita tipo e tamanho errados
+    class _Up:
+        def __init__(self, n, b): self.name, self._b = n, b
+        def getvalue(self): return self._b
+    s2 = json.loads(json.dumps(sol)); s2["documentos"]["ccir"] = "Preciso providenciar"
+    arqs, errs = FM.montar_anexos(s2, {"ccir": [_Up("ccir.pdf", b"%PDF-1.4 x")],
+                                       "identidade": [_Up("cnh.jpg", b"JFIF-foto"), _Up("virus.exe", b"MZ")],
+                                       "nirf": [_Up("grande.pdf", b"0" * (FM.MAX_MB_ANEXO * 1024 * 1024 + 1))]})
+    assert len(arqs) == 2 and all(p.startswith(f"{FM.PASTA}/{s2['id']}/") for p in arqs), arqs
+    assert s2["documentos"]["ccir"] == "Tenho em mãos" and len(s2["anexos"]) == 2
+    assert len(errs) == 2, errs
 
 
 if __name__ == "__main__":

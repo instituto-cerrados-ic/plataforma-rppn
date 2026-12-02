@@ -28,10 +28,24 @@ import mapa_tecnico as MT                # noqa: E402
 G = importlib.reload(G)
 MT = importlib.reload(MT)
 
-# ----- identidade visual: Programa Jurema (base IC) ------------------------
-VERDE = "#004F23"        # verde oficial IC/Jurema
-BEGE = "#DDCCA4"
-MAGENTA = "#E00080"      # rosa da flor do Jurema — acento
+# ----- identidade visual: Programa Jurema (nov/2026, a mesma do app hídrico —
+# aba "desmatamento evitado"): magenta da flor como acento, superfícies claras
+# com cartões brancos arredondados, Montserrat nos títulos; emblema redondo novo.
+ACENTO = "#E0457B"          # magenta Jurema (barra, botões, abas ativas)
+ACENTO_ESCURO = "#B82E60"   # títulos, cabeçalhos de tabela, valores
+BEGE = "#F8D7E4"            # selos/etiquetas (rosa claro)
+PASTEL = "#FBEAF1"          # caixas de instrução / hero
+FUNDO = "#F3F6F8"           # fundo da página
+CARTAO = "#FFFFFF"          # cartões
+TEXTO = "#132029"
+SUAVE = "#5B6B76"           # texto secundário
+LINHA = "#E4EBEF"           # bordas
+SOL = "#F06030"             # laranja do sol (emblemas) — 2ª cor de dados
+TERRA = "#2A1810"           # terra escura (emblemas)
+SOMBRA = "0 6px 24px rgba(20,30,40,.07)"
+# compatibilidade com o restante do código (nomes antigos)
+VERDE = ACENTO_ESCURO
+MAGENTA = ACENTO
 ASSETS = Path(__file__).resolve().parent / "assets"
 
 UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
@@ -41,8 +55,8 @@ SAIDAS = Path(__file__).resolve().parent / "saidas"
 SAIDAS.mkdir(exist_ok=True)
 
 st.set_page_config(page_title="Plataforma RPPN — Programa Jurema",
-                   page_icon=str(ASSETS / "logo_jurema_transparente.png")
-                   if (ASSETS / "logo_jurema_transparente.png").exists() else "🌳",
+                   page_icon=str(ASSETS / "jurema_emblema.png")
+                   if (ASSETS / "jurema_emblema.png").exists() else "🌳",
                    layout="wide")
 
 
@@ -53,74 +67,92 @@ def _b64(path):
         return ""
 
 
-_LOGO_IC = _b64(ASSETS / "logo_ic.png")                    # branca (p/ fundo verde)
-_LOGO_JU = _b64(ASSETS / "logo_jurema_transparente.png")   # colorida (p/ chip branco)
+_LOGO_IC = _b64(ASSETS / "logo_ic_dark.jpg")               # colorida sobre fundo claro
+_LOGO_JU = _b64(ASSETS / "jurema_emblema.png")             # emblema novo (nov/2026)
 
 _CABECALHO = (f"""
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  .stApp {{ background: #FCFAF4; font-family: 'Montserrat', sans-serif; }}
-  h1,h2,h3 {{ font-family: 'Montserrat', sans-serif; }}
-  .ic-header {{ background: {VERDE}; color:#fff; padding:14px 24px;
-    border-radius:12px; margin-bottom:8px; display:flex; align-items:center;
-    gap:20px; border-bottom: 4px solid {MAGENTA}; }}
-  .ic-header img.ic {{ height:44px; }}
-  .ic-header .chip {{ background:#fff; border-radius:10px; padding:4px 8px;
-    margin-left:auto; }}
-  .ic-header .chip img {{ height:52px; }}
-  .ic-header a.guia {{ background:{BEGE}; color:#1a1a1a; text-decoration:none;
-    font-weight:600; font-size:.9rem; padding:9px 16px; border-radius:20px;
-    white-space:nowrap; border:2px solid transparent; }}
-  .ic-header a.guia:hover {{ border-color:{MAGENTA}; color:#1a1a1a; }}
-  .ic-header h1 {{ margin:0; font-size:1.35rem; font-family:'Montserrat', sans-serif;
-    font-weight:800; letter-spacing:.2px; }}
-  .ic-header p {{ margin:2px 0 0; opacity:.92; font-size:.88rem; }}
-  .stTabs [data-baseweb="tab-list"] {{ gap:6px; flex-wrap:wrap; }}
-  .stTabs [data-baseweb="tab"] {{ background:#F1EBDD; border-radius:8px 8px 0 0;
-     padding:10px 16px; height:auto; }}
-  .stTabs [data-baseweb="tab"] p {{ font-size:.95rem; white-space:nowrap; margin:0; }}
-  .stTabs [aria-selected="true"] {{ background:{VERDE}; }}
+  .stApp {{ background: {FUNDO}; color:{TEXTO}; }}
+  h1,h2,h3 {{ font-family: 'Montserrat', sans-serif; letter-spacing:-.3px; color:{TEXTO}; }}
+  h2, h3 {{ font-weight:700; }}
+  /* hero no padrão do app hídrico (aba desmatamento evitado): pastel, emblema à esquerda */
+  .ic-header {{ background:{PASTEL}; border:1px solid rgba(224,69,123,.2); color:{ACENTO_ESCURO};
+    padding:18px 22px; border-radius:20px; margin-bottom:12px; display:flex; align-items:center;
+    gap:18px; box-shadow:{SOMBRA}; }}
+  .ic-header img.emblema {{ width:84px; height:84px; border-radius:14px; flex:none;
+    box-shadow:0 4px 14px rgba(224,69,123,.18); }}
+  .ic-header .selo {{ display:inline-block; background:{BEGE}; color:{ACENTO_ESCURO};
+    font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    border-radius:6px; padding:2px 8px; }}
+  .ic-header h1 {{ margin:2px 0 0; font-family:'Montserrat', sans-serif; font-weight:800;
+    font-size:1.5rem; line-height:1.15; letter-spacing:-.4px; color:{ACENTO_ESCURO}; }}
+  .ic-header p {{ margin:4px 0 0; color:rgba(184,46,96,.78); font-size:.88rem; max-width:62ch; }}
+  .ic-header .direita {{ margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }}
+  .ic-header img.ic {{ height:66px; border-radius:10px; }}
+  .ic-header a.guia {{ background:{ACENTO}; color:#fff; font-weight:700; font-size:.86rem;
+    padding:8px 16px; border-radius:999px; text-decoration:none; white-space:nowrap;
+    box-shadow:0 6px 18px rgba(224,69,123,.3); }}
+  .ic-header a.guia:hover {{ background:{ACENTO_ESCURO}; color:#fff; }}
+  .stTabs [data-baseweb="tab-list"] {{ gap:8px; flex-wrap:wrap; border-bottom:0; }}
+  .stTabs [data-baseweb="tab"] {{ background:{CARTAO}; border:1px solid {LINHA}; border-radius:999px;
+     padding:8px 14px; height:auto; transition:all .25s; }}
+  .stTabs [data-baseweb="tab"] p {{ font-size:.92rem; font-weight:600; color:{TEXTO}; margin:0; white-space:nowrap; }}
+  .stTabs [aria-selected="true"] {{ background:{ACENTO_ESCURO}; border-color:{ACENTO_ESCURO};
+     box-shadow:0 6px 18px rgba(224,69,123,.3); }}
   .stTabs [aria-selected="true"] p {{ color:#fff; }}
-  /* a última aba (Administrar) fica encostada à direita */
-  .stTabs [data-baseweb="tab-list"] button:last-child {{ margin-left:auto;
-     background:#E9E2CE; }}
-  .stTabs [data-baseweb="tab-list"] button:last-child[aria-selected="true"] {{
-     background:{VERDE}; }}
-  div[data-testid="stMetricValue"] {{ color:{VERDE}; }}
-  .instr-box {{ background:#F5F0E3; border-left:5px solid {MAGENTA};
+  .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display:none; }}
+  /* cartões: brancos, arredondados, sombra leve, linha de acento no topo */
+  div[data-testid="stVerticalBlockBorderWrapper"] > div:first-child {{ background:{CARTAO};
+     border:1px solid {LINHA} !important; border-radius:20px !important; box-shadow:{SOMBRA};
+     padding:18px 20px !important; }}
+  div[data-testid="stMetric"] {{ background:{CARTAO}; border:1px solid {LINHA}; border-radius:20px;
+     padding:12px 14px 10px; box-shadow:{SOMBRA}; position:relative; overflow:hidden;
+     transition:transform .25s, box-shadow .25s; }}
+  div[data-testid="stMetric"]:hover {{ transform:translateY(-4px); box-shadow:0 14px 40px rgba(224,69,123,.22); }}
+  div[data-testid="stMetricDelta"] {{ font-size:.78rem; color:{SUAVE}; }}
+  div[data-testid="stMetric"]::before {{ content:""; position:absolute; left:0; right:0; top:0;
+     height:3px; background:{ACENTO}; }}
+  div[data-testid="stMetricLabel"] p {{ color:{SUAVE}; font-weight:600; font-size:.82rem; }}
+  div[data-testid="stMetricValue"] {{ color:{TEXTO}; font-family:'Montserrat', sans-serif; font-weight:800;
+     letter-spacing:-.6px; font-size:1.75rem; }}
+  div[data-testid="stMetricValue"] > div {{ overflow:visible; }}
+  details[data-testid="stExpander"] {{ background:{CARTAO}; border:1px solid {LINHA}; border-radius:16px;
+     box-shadow:{SOMBRA}; }}
+  .instr-box {{ background:{PASTEL}; border-left:5px solid {ACENTO};
      padding:12px 16px; border-radius:6px; margin:6px 0 12px; font-size:.95rem; }}
-  .instr-box b {{ color:{VERDE}; }}
+  .instr-box b {{ color:{ACENTO_ESCURO}; }}
   .instr-box svg {{ vertical-align:-3px; margin-right:6px; }}
 </style>
 <div class="ic-header">
-  <img class="ic" src="data:image/png;base64,{_LOGO_IC}" alt="Instituto Cerrados"/>
-  <div><h1>Plataforma RPPN</h1>
-  <p>Programa Jurema — Proteção do Cerrado · Preencha os dados da sua Reserva;
-     a plataforma organiza tudo e envia ao SIMRPPN por você.</p></div>
-  {{BOTAO_GUIA}}
-  <span class="chip"><img src="data:image/png;base64,{_LOGO_JU}" alt="Jurema"/></span>
+<img class="emblema" src="data:image/png;base64,{_LOGO_JU}" alt="Programa Jurema"/>
+<div><span class="selo">Programa Jurema</span><h1>Plataforma RPPN</h1>
+<p>Proteção do Cerrado em terras privadas · preencha os dados da sua Reserva; a plataforma organiza tudo, acompanha o processo e envia ao SIMRPPN por você.</p></div>
+<div class="direita"><img class="ic" src="data:image/jpeg;base64,{_LOGO_IC}" alt="Instituto Cerrados"/>{{BOTAO_GUIA}}</div>
 </div>
 """.replace("{BOTAO_GUIA}", (
     '<a class="guia" href="?guia=1" target="_blank">'
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" '
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" '
     'stroke-width="2" style="vertical-align:-2px;margin-right:6px">'
     '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>'
     '<path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'
     '</svg>Guia do Usuário</a>')
     if (Path(__file__).resolve().parent / "static" / "guia_usuario.html").exists() else ""))
-st.markdown(_CABECALHO, unsafe_allow_html=True)
+import re as _re
+_so_form = bool(st.query_params.get("formulario"))
+st.markdown(_re.sub(r'<a class="guia".*?</a>', "", _CABECALHO, flags=_re.S) if _so_form else _CABECALHO,
+            unsafe_allow_html=True)
 
 # --- Formulário PÚBLICO para proprietários (?formulario=1): não exige login ---
-if st.query_params.get("formulario"):
-    import re as _re
+if _so_form:
+    st.markdown('<style>header[data-testid="stHeader"]{visibility:hidden} footer{visibility:hidden}</style>',
+                unsafe_allow_html=True)
     import formulario as FM
     import dados_remotos as _DR
     FM = importlib.reload(FM)
     _DR = importlib.reload(_DR)
-    # cabeçalho sem o botão do guia (o guia é interno) e sem repetir o que já foi desenhado
-    st.session_state["_so_form"] = True
-    FM.render(_DR.gravar, "", VERDE, MAGENTA)
+    FM.render(_DR.gravar, "", ACENTO_ESCURO, ACENTO, PASTEL)
     st.stop()
 
 
@@ -133,7 +165,9 @@ except Exception:
 if _tem_auth:
     if not st.user.is_logged_in:
         c = st.columns([1, 2, 1])[1]
-        with c:
+        with c, st.container(border=True):
+            st.markdown(f'<div style="text-align:center"><img src="data:image/png;base64,{_LOGO_JU}" '
+                        'style="width:72px;height:72px;border-radius:14px"></div>', unsafe_allow_html=True)
             st.markdown("### Acesso restrito")
             st.write(f"Entre com sua conta **{DOMINIO}** para acessar a "
                      "Plataforma RPPN.")
@@ -414,21 +448,32 @@ def _tabela_rppns_html(dfv):
                 cell = (f'<a href="{_html.escape(u)}" target="_blank">abrir</a>'
                         if u else "—")
                 tds.append(f'<td style="text-align:center">{cell}</td>')
+            elif key == "status":
+                slug = {"criada": "criada", "em trâmite": "tramite", "em cadastro": "cadastro",
+                        "arquivada": "arquivada"}.get(str(val), "outro")
+                tds.append(f'<td><span class="chip chip-{slug}">{_html.escape(str(val))}</span></td>')
             else:
                 cell = _html.escape(str(val)) if val not in (None, "") else "—"
                 tds.append(f"<td>{cell}</td>")
         rows.append("<tr>" + "".join(tds) + "</tr>")
     css = (
         "<style>"
-        ".tbl-adm{border-collapse:collapse;width:100%;font-size:.85rem;"
-        "font-family:Montserrat,sans-serif}"
-        ".tbl-adm thead th{background:" + VERDE + ";color:#fff;padding:7px 9px;"
-        "text-align:left;position:sticky;top:0;z-index:1}"
-        ".tbl-adm td{border:1px solid #e6e0cf;padding:5px 9px}"
-        ".tbl-adm tbody tr:nth-child(even){background:#FAF7EE}"
-        ".tbl-adm a{color:" + VERDE + ";font-weight:600;text-decoration:none}"
-        ".tbl-adm-wrap{max-height:360px;overflow:auto;border:1px solid #e3ddcb;"
-        "border-radius:6px}"
+        ".tbl-adm{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:.85rem}"
+        ".tbl-adm thead th{background:" + CARTAO + ";color:" + SUAVE + ";font-weight:700;font-size:.74rem;"
+        "text-transform:uppercase;letter-spacing:.04em;padding:0 10px 2px;text-align:left;"
+        "position:sticky;top:0;z-index:1}"
+        ".tbl-adm td{background:" + FUNDO + ";padding:9px 10px;border:0}"
+        ".tbl-adm td:first-child{border-radius:12px 0 0 12px;font-weight:600}"
+        ".tbl-adm td:last-child{border-radius:0 12px 12px 0}"
+        ".tbl-adm tbody tr:hover td{background:" + PASTEL + "}"
+        ".tbl-adm a{color:" + ACENTO_ESCURO + ";font-weight:700;text-decoration:none}"
+        ".tbl-adm-wrap{max-height:380px;overflow:auto}"
+        ".chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700;white-space:nowrap}"
+        ".chip-criada{background:rgba(28,158,110,.14);color:#15744F}"
+        ".chip-tramite{background:rgba(224,69,123,.14);color:" + ACENTO_ESCURO + "}"
+        ".chip-cadastro{background:rgba(240,96,48,.16);color:#A33A12}"
+        ".chip-arquivada{background:" + LINHA + ";color:" + SUAVE + "}"
+        ".chip-outro{background:" + LINHA + ";color:" + SUAVE + "}"
         "</style>")
     return (css + '<div class="tbl-adm-wrap"><table class="tbl-adm"><thead><tr>'
             + th + "</tr></thead><tbody>" + "".join(rows)
@@ -842,8 +887,9 @@ with abas[7]:
     base_p = ss.proc_base
     procs = base_p["processos"]
 
-    CORES_FASE = {"1": "#B8860B", "2": "#E85718", "3": "#E00080",
-                  "4": "#603010", "5": "#2E7D32", "6": "#004F23"}
+    # rampa sequencial magenta -> terra (passo é ordinal)
+    CORES_FASE = {"1": "#F6C3D6", "2": "#EE8FB2", "3": "#E0457B",
+                  "4": "#B82E60", "5": "#7A1F44", "6": "#2A1810"}
     NOMES_FASE = {p[0]: f"{p[0]}. {p[1]}" for p in PR.PASSOS}
 
     def _marcar_sujo():
@@ -893,7 +939,8 @@ with abas[7]:
         mm[1].metric("Completude média", f"{dfp['Completude (%)'].mean():.0f}%")
         mm[2].metric("Na análise do ICMBio (passo 5)", int((dfp["fase"] == "5").sum()))
         parados = pd.to_numeric(dfp["Parado há (dias)"], errors="coerce")
-        mm[3].metric("Parados há mais de 30 dias", int((parados > 30).sum()))
+        mm[3].metric("Parados há mais de 30 dias", int((parados > 30).sum()),
+                     delta=f"de {len(ativos)} ativos", delta_color="off")
 
         g1, g2 = st.columns([1.6, 1])
         with g1:
@@ -907,7 +954,8 @@ with abas[7]:
                             axis=alt.Axis(labelLimit=220)),
                     color=alt.Color("fase:N", title="Fase atual",
                                     scale=alt.Scale(domain=_dom, range=[CORES_FASE[k] for k in _dom]),
-                                    legend=alt.Legend(labelExpr="'Passo ' + datum.label")),
+                                    legend=alt.Legend(labelExpr="'Passo ' + datum.label",
+                                                      values=sorted(dfp["fase"].unique()))),
                     tooltip=["Processo", "Fase", "Completude (%)", "Tarefas",
                              "Dias restantes (estim.)", "Previsão"])
                 txt = alt.Chart(dfp).mark_text(align="left", dx=4, fontSize=11).encode(
@@ -935,7 +983,9 @@ with abas[7]:
             st.markdown("**Situação, o que falta e previsão** (estimativa: duração prevista "
                         "de cada passo × fração que falta)")
             st.dataframe(dfp.drop(columns=["fase"]).sort_values("Completude (%)", ascending=False),
-                         use_container_width=True, hide_index=True)
+                         use_container_width=True, hide_index=True,
+                         column_config={"Completude (%)": st.column_config.ProgressColumn(
+                             "Completude", min_value=0, max_value=100, format="%d%%")})
 
     # ---------- novo processo / importar ----------
     with st.expander("Novo processo", icon=":material/add_circle:"):
@@ -1402,10 +1452,10 @@ with abas[8]:
                 for k, it in _comp["itens"].items()))
 
     # cores diversificadas na identidade Jurema/IC
-    CORES_STATUS = {"criada": "#004F23", "em trâmite": "#E85718",
-                    "em cadastro": "#E00080", "arquivada": "#603010"}
-    PALETA_UF = ["#004F23", "#E85718", "#E00080", "#603010", "#B8860B",
-                 "#2E7D32", "#DDCCA4"]
+    # criada em verde (--pos do app hídrico) = "deu certo"; demais na identidade Jurema
+    CORES_STATUS = {"criada": "#1C9E6E", "em trâmite": "#E0457B",
+                    "em cadastro": "#F06030", "arquivada": "#8A9AA5"}
+    PALETA_UF = ["#E0457B", "#2A1810", "#F06030", "#5B6B76", "#B82E60", "#E8A33D", "#8A9AA5"]
 
     base, _gj_m, _cinfo = CP.aplicar(_meta, DR.carregar("rppns.geojson"), _comp)
     if not base.get("rppns"):
@@ -1446,7 +1496,8 @@ with abas[8]:
         # ---- métricas ----
         m = st.columns(4)
         m[0].metric("RPPNs", len(v))
-        m[1].metric("Criadas", int((v["status"] == "criada").sum()))
+        _n_cri = int((v["status"] == "criada").sum())
+        m[1].metric("Criadas", _n_cri, delta=f"{_n_cri / max(len(v), 1):.0%} das filtradas", delta_color="off")
         m[2].metric("Em trâmite/cadastro",
                     int(v["status"].isin(["em trâmite", "em cadastro"]).sum()))
         area_tot = pd.to_numeric(v["area_rppn_ha"], errors="coerce").sum()
@@ -1476,14 +1527,16 @@ with abas[8]:
                 st.markdown("**RPPNs por estado (UF)**")
                 uc = v["uf"].value_counts().reset_index()
                 uc.columns = ["uf", "n"]
-                pie = alt.Chart(uc).mark_arc(innerRadius=45).encode(
-                    theta=alt.Theta("n:Q"),
+                _base = alt.Chart(uc).encode(
+                    theta=alt.Theta("n:Q", stack=True),
                     color=alt.Color("uf:N", scale=alt.Scale(range=PALETA_UF),
                                     legend=alt.Legend(title="UF")),
                     tooltip=[alt.Tooltip("uf:N", title="UF"),
-                             alt.Tooltip("n:Q", title="RPPNs")]
-                ).properties(height=230)
-                st.altair_chart(pie, use_container_width=True)
+                             alt.Tooltip("n:Q", title="RPPNs")])
+                pie = _base.mark_arc(innerRadius=45, outerRadius=95)
+                rot = _base.mark_text(radius=112, fontSize=12, fontWeight="bold").encode(
+                    text=alt.Text("n:Q"), color=alt.value(TEXTO))
+                st.altair_chart((pie + rot).properties(height=230), use_container_width=True)
 
         # ---- histograma anual de RPPNs criadas ----
         with st.container(border=True):
@@ -1497,7 +1550,7 @@ with abas[8]:
                                                    int(anos.max()) + 1)})
                 hc = todos.merge(hc, on="ano", how="left").fillna(0)
                 hc["n"] = hc["n"].astype(int)
-                hb = alt.Chart(hc).mark_bar(color=VERDE, size=28).encode(
+                hb = alt.Chart(hc).mark_bar(color=ACENTO, size=28).encode(
                     x=alt.X("ano:O", title="Ano"),
                     y=alt.Y("n:Q", title="RPPNs criadas",
                             axis=alt.Axis(tickMinStep=1)),
@@ -1518,13 +1571,16 @@ with abas[8]:
         # ---- webmap (card) ----
         with st.container(border=True):
             st.markdown("**Webmap das RPPNs** — cor por status "
-                        "(verde=criada · laranja=em trâmite · magenta=em cadastro · "
-                        "marrom=arquivada)")
+                        "(verde=criada · magenta=em trâmite · laranja=em cadastro · "
+                        "cinza=arquivada)")
             import folium
             from streamlit_folium import st_folium
             madm = folium.Map(location=[-15.5, -48.0], zoom_start=6,
                               control_scale=True, tiles=None)
-            folium.TileLayer("OpenStreetMap", name="Mapa (ruas)").add_to(madm)
+            folium.TileLayer(
+                tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
+                      "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+                attr="Esri Light Gray", name="Mapa (cinza-claro)").add_to(madm)
             folium.TileLayer(
                 tiles="https://server.arcgisonline.com/ArcGIS/rest/services/"
                       "World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -1542,10 +1598,10 @@ with abas[8]:
                         name="RPPNs",
                         style_function=lambda f: {
                             "color": CORES_STATUS.get(
-                                f["properties"].get("status"), "#004F23"),
+                                f["properties"].get("status"), ACENTO_ESCURO),
                             "weight": 2.5, "fillColor": CORES_STATUS.get(
-                                f["properties"].get("status"), "#004F23"),
-                            "fillOpacity": .35},
+                                f["properties"].get("status"), ACENTO_ESCURO),
+                            "fillOpacity": .45},
                         tooltip=folium.GeoJsonTooltip(
                             fields=["nome", "uf", "status", "area_rppn_ha"],
                             aliases=["RPPN:", "UF:", "Status:", "Área (ha):"]))

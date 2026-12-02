@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 ASSETS = Path(__file__).resolve().parent / "assets"
-VERDE, BEGE, MAGENTA, MARROM = "#004F23", "#DDCCA4", "#E00080", "#603010"
+VERDE, BEGE, MAGENTA, MARROM = "#B82E60", "#F8D7E4", "#E0457B", "#2A1810"   # identidade Jurema nov/2026
 
 
 def logo_b64(nome, largura):
@@ -25,7 +25,7 @@ def logo_b64(nome, largura):
 
 
 IC = logo_b64("logo_ic_dark.jpg", 200)
-JU = logo_b64("logo_jurema_transparente.png", 150)
+JU = logo_b64("jurema_emblema.png", 150)
 
 HTML = f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -38,49 +38,51 @@ HTML = f"""<!DOCTYPE html>
 <style>
   :root {{ --verde:{VERDE}; --bege:{BEGE}; --magenta:{MAGENTA}; --marrom:{MARROM}; }}
   * {{ box-sizing:border-box; }}
-  body {{ font-family:'Montserrat',sans-serif; color:#1a1a1a; margin:0;
-         background:#F5F0E3; }}
+  body {{ font-family:'Montserrat',sans-serif; color:#132029; margin:0;
+         background:#F3F6F8; }}
   .pagina {{ max-width:794px; margin:0 auto; background:#fff; padding:0 0 40px; }}
-  header {{ background:var(--verde); color:#fff; padding:28px 36px;
-            border-bottom:6px solid var(--magenta); display:flex; gap:20px;
-            align-items:center; }}
-  header .chip {{ background:#fff; border-radius:12px; padding:8px 10px; }}
+  header {{ background:#FBEAF1; color:var(--verde); padding:26px 36px; border-bottom:1px solid rgba(224,69,123,.2);
+            display:flex; gap:20px; align-items:center; }}
+  header .chip {{ display:flex; }}
   h1 {{ font-family:'Montserrat',sans-serif; font-weight:800; font-size:1.7rem;
         margin:0; letter-spacing:.2px; }}
-  header p {{ margin:4px 0 0; opacity:.92; font-size:.9rem; }}
+  header p {{ margin:4px 0 0; color:rgba(184,46,96,.78); font-size:.9rem; }}
   main {{ padding:28px 36px; }}
   h2 {{ font-family:'Montserrat',sans-serif; font-weight:700; color:var(--verde);
         font-size:1.3rem; border-bottom:3px solid var(--bege); padding-bottom:4px;
         margin:30px 0 12px; }}
   h3 {{ color:var(--verde); font-size:1.02rem; margin:18px 0 6px; }}
   p, li {{ font-size:.92rem; line-height:1.55; text-align:left; text-indent:0; }}
-  .destaque {{ background:#F5F0E3; border-left:5px solid var(--magenta);
+  .destaque {{ background:#FBEAF1; border-left:5px solid var(--magenta);
                padding:10px 16px; border-radius:6px; margin:10px 0; }}
   .passo {{ display:flex; gap:12px; margin:10px 0; align-items:flex-start; }}
   .passo .n {{ background:var(--verde); color:#fff; font-weight:700; min-width:26px;
                height:26px; border-radius:50%; display:flex; align-items:center;
                justify-content:center; font-size:.85rem; margin-top:2px; }}
   table {{ border-collapse:collapse; width:100%; margin:10px 0; font-size:.88rem; }}
-  th {{ background:var(--verde); color:#fff; padding:7px 10px; text-align:left; }}
-  td {{ border:1px solid #d9d2bd; padding:6px 10px; vertical-align:top; }}
-  tr:nth-child(even) td {{ background:#FAF7EE; }}
+  table {{ border-collapse:separate; border-spacing:0 6px; }}
+  th {{ background:transparent; color:#5B6B76; font-size:.74rem; text-transform:uppercase; letter-spacing:.04em;
+        padding:0 10px 2px; text-align:left; }}
+  td {{ background:#F3F6F8; border:0; padding:8px 10px; vertical-align:top; }}
+  td:first-child {{ border-radius:12px 0 0 12px; }}  td:last-child {{ border-radius:0 12px 12px 0; }}
   .tag {{ display:inline-block; background:var(--bege); color:#1a1a1a;
           border-radius:10px; padding:1px 10px; font-size:.8rem; font-weight:600; }}
   .acento {{ color:var(--magenta); font-weight:700; }}
-  footer {{ background:var(--verde); color:#fff; text-align:center; padding:14px;
+  footer {{ background:var(--marrom); color:#F5E6D3; text-align:center; padding:14px;
             font-size:.8rem; margin-top:34px; }}
-  code {{ background:#EFE9D8; padding:1px 6px; border-radius:4px; font-size:.85rem; }}
+  code {{ background:#F3F6F8; border:1px solid #E4EBEF; padding:1px 6px; border-radius:4px; font-size:.85rem; }}
 </style>
 </head>
 <body>
 <div class="pagina">
 <header>
-  <img src="data:image/jpeg;base64,{IC}" alt="Instituto Cerrados" style="height:64px;border-radius:8px;background:#fff;padding:4px;">
+  <span class="chip"><img src="data:image/png;base64,{JU}" alt="Programa Jurema" style="height:84px;width:84px;border-radius:14px;box-shadow:0 4px 14px rgba(224,69,123,.18);"></span>
   <div style="flex:1">
-    <h1>Guia do Usuário — Plataforma RPPN</h1>
-    <p>Programa Jurema · Proteção do Cerrado — Instituto Cerrados</p>
+    <span style="display:inline-block;background:#F8D7E4;color:#B82E60;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:2px 8px;">Programa Jurema</span>
+    <h1 style="color:#B82E60">Guia do Usuário — Plataforma RPPN</h1>
+    <p>Proteção do Cerrado em terras privadas — Instituto Cerrados</p>
   </div>
-  <span class="chip"><img src="data:image/png;base64,{JU}" alt="Jurema" style="height:70px;"></span>
+  <img src="data:image/jpeg;base64,{IC}" alt="Instituto Cerrados" style="height:44px;border-radius:8px;">
 </header>
 <main>
 
@@ -393,7 +395,7 @@ irreversível.</p>
 
 </main>
 <footer>Instituto Cerrados · Programa Jurema — Proteção do Cerrado ·
-Plataforma RPPN — Guia do Usuário (v2, outubro/2026)</footer>
+Plataforma RPPN — Guia do Usuário (v3, dezembro/2026)</footer>
 </div>
 </body>
 </html>

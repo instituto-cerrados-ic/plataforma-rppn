@@ -1,12 +1,12 @@
-# Tema Programa Jurema / Instituto Cerrados (paleta oficial do guia de marca).
+# Tema Programa Jurema (identidade nov/2026: magenta da flor + superfícies claras).
 # NÃO fixar [server] port aqui (quebra o health check do Streamlit Community
 # Cloud — padrão #29 da skill). Porta local via CLI.
 [server]
 enableStaticServing = true
 
 [theme]
-primaryColor = "#004F23"
-backgroundColor = "#FCFAF4"
-secondaryBackgroundColor = "#F1EBDD"
-textColor = "#1A1A1A"
+primaryColor = "#E0457B"
+backgroundColor = "#F3F6F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#132029"
 font = "sans serif"

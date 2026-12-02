@@ -102,14 +102,15 @@ def novo_id(nome_imovel: str) -> str:
     return datetime.now().strftime("%Y%m%d-%H%M%S") + "_" + _slug(nome_imovel)
 
 
-def render(gravar, cabecalho_html: str, verde: str, magenta: str):
+def render(gravar, cabecalho_html: str, verde: str, magenta: str, pastel: str = "#FBEAF1"):
     """Desenha o formulário público. `gravar(arquivos, mensagem)` é dados_remotos.gravar."""
-    st.markdown(cabecalho_html, unsafe_allow_html=True)
+    if cabecalho_html:
+        st.markdown(cabecalho_html, unsafe_allow_html=True)
     st.markdown(f"""
 <style>
   .block-container {{ max-width: 860px; }}
-  .fm-intro {{ background:#F5F0E3; border-left:5px solid {magenta}; padding:12px 18px; border-radius:6px; }}
-  h3 {{ color:{verde}; margin-top:1.4rem; }}
+  .fm-intro {{ background:{pastel}; border-left:4px solid {magenta}; padding:12px 18px; border-radius:14px; }}
+  .stMarkdown h3 {{ color:{verde}; font-weight:700; font-size:1.1rem; margin-top:.2rem; }}
 </style>""", unsafe_allow_html=True)
     if st.session_state.get("fm_enviado"):
         sol = st.session_state["fm_enviado"]
@@ -134,64 +135,71 @@ def render(gravar, cabecalho_html: str, verde: str, magenta: str):
         '* são obrigatórios.</div>', unsafe_allow_html=True)
 
     with st.form("fm_rppn", border=False):
-        st.markdown("### 1. Sobre você")
-        c1, c2 = st.columns(2)
+        bloco = st.container(border=True)
+        bloco.markdown("### 1. Sobre você")
+        c1, c2 = bloco.columns(2)
         p_nome = c1.text_input("Nome completo *")
         p_cpf = c2.text_input("CPF *", placeholder="000.000.000-00")
-        c1, c2 = st.columns(2)
+        c1, c2 = bloco.columns(2)
         p_email = c1.text_input("E-mail *")
         p_tel = c2.text_input("Telefone / WhatsApp (com DDD) *", placeholder="(61) 99999-9999")
-        c1, c2 = st.columns(2)
+        c1, c2 = bloco.columns(2)
         p_civil = c1.selectbox("Estado civil", ESTADO_CIVIL)
         bem_comum = c2.radio("O imóvel é um bem comum do casal (casamento ou união estável)?",
                              ["Não", "Sim", "Não sei"], horizontal=True)
-        st.caption("Se for bem comum, precisamos também dos dados do(a) cônjuge/companheiro(a) — preencha abaixo.")
-        c1, c2 = st.columns(2)
+        bloco.caption("Se for bem comum, precisamos também dos dados do(a) cônjuge/companheiro(a) — preencha abaixo.")
+        c1, c2 = bloco.columns(2)
         cj_nome = c1.text_input("Nome completo do(a) cônjuge/companheiro(a)")
         cj_cpf = c2.text_input("CPF do(a) cônjuge/companheiro(a)")
-        c1, c2 = st.columns(2)
+        c1, c2 = bloco.columns(2)
         cj_email = c1.text_input("E-mail do(a) cônjuge (se tiver)")
         cj_tel = c2.text_input("Telefone do(a) cônjuge (se tiver)")
 
-        st.markdown("### 2. Sobre a propriedade")
-        c1, c2, c3 = st.columns([2, 1.4, .8])
+        bloco = st.container(border=True)
+        bloco.markdown("### 2. Sobre a propriedade")
+        c1, c2, c3 = bloco.columns([2, 1.4, .8])
         i_nome = c1.text_input("Nome da propriedade (fazenda, chácara, sítio) *")
         i_mun = c2.text_input("Município *")
         i_uf = c3.selectbox("UF *", UFS, index=UFS.index("GO"))
-        c1, c2, c3 = st.columns(3)
+        c1, c2, c3 = bloco.columns(3)
         i_area = c1.text_input("Área total do imóvel (ha) *", placeholder="ex.: 48,5")
         i_matr = c2.text_input("Número da matrícula *", placeholder="ex.: 12.345")
         i_cart = c3.text_input("Cartório / comarca da matrícula", placeholder="ex.: 1º RI de Pirenópolis")
-        c1, c2, c3 = st.columns(3)
+        c1, c2, c3 = bloco.columns(3)
         i_ccir = c1.text_input("Código do imóvel no INCRA (CCIR)", placeholder="se souber")
         i_nirf = c2.text_input("NIRF (Receita Federal)", placeholder="se souber")
         i_car = c3.text_input("Número do CAR", placeholder="se souber")
-        i_outros = st.text_input("Há outros proprietários na matrícula? Quem?",
+        i_outros = bloco.text_input("Há outros proprietários na matrícula? Quem?",
                                  placeholder="ex.: meu irmão João (50%)")
 
-        st.markdown("### 3. Sobre a reserva que você quer criar")
-        c1, c2 = st.columns([2, 1])
+        bloco = st.container(border=True)
+        bloco.markdown("### 3. Sobre a reserva que você quer criar")
+        c1, c2 = bloco.columns([2, 1])
         r_nome = c1.text_input("Nome que gostaria de dar à RPPN", placeholder="opcional — ex.: RPPN Nascente do Buriti")
         r_area = c2.text_input("Área aproximada da RPPN (ha) *", placeholder="ex.: 12")
-        r_limite = st.radio("Você já sabe onde fica o limite da reserva?",
+        r_limite = bloco.radio("Você já sabe onde fica o limite da reserva?",
                             ["Sim, tenho um mapa ou arquivo (shapefile/KML)", "Sei mais ou menos, saberia mostrar no mapa",
                              "Ainda não; gostaria de ajuda para definir"])
-        r_motivo = st.text_area("O que você quer proteger e por quê? (nascentes, mata, animais, história da família…)",
+        r_motivo = bloco.text_area("O que você quer proteger e por quê? (nascentes, mata, animais, história da família…)",
                                 height=100)
 
-        st.markdown("### 4. Documentos indispensáveis para começar")
-        st.caption("Marque a situação de cada um. Se marcar “preciso providenciar”, a equipe orienta como obter.")
+        bloco = st.container(border=True)
+        bloco.markdown("### 4. Documentos indispensáveis para começar")
+        bloco.caption("Marque a situação de cada um. Se marcar “preciso providenciar”, a equipe orienta como obter.")
         docs = {}
         for k, titulo, ajuda in DOCUMENTOS:
-            docs[k] = st.radio(titulo, OPCOES_DOC, horizontal=True, help=ajuda, key=f"fm_doc_{k}")
-        obs = st.text_area("Alguma observação? (divergência de área ou nome entre documentos, inventário, usufruto…)",
+            docs[k] = bloco.radio(titulo, OPCOES_DOC, horizontal=True, help=ajuda, key=f"fm_doc_{k}")
+        obs = bloco.text_area("Alguma observação? (divergência de área ou nome entre documentos, inventário, usufruto…)",
                            height=80)
 
-        st.markdown("### 5. Autorização")
-        consent = st.checkbox(
+        bloco = st.container(border=True)
+        bloco.markdown("### 5. Autorização")
+        consent = bloco.checkbox(
             "Autorizo o Instituto Cerrados a guardar e usar estes dados exclusivamente para a análise e "
             "a criação da RPPN, conforme a Lei Geral de Proteção de Dados (LGPD). *")
-        enviado = st.form_submit_button("Enviar solicitação", type="primary", icon=":material/send:")
+        enviado = st.form_submit_button("Enviar solicitação", type="primary", icon=":material/send:",
+                                        use_container_width=True)
+    st.caption("Instituto Cerrados · Programa Jurema — Proteção do Cerrado · cerrados.org")
 
     if enviado:
         sol = {

@@ -24,9 +24,9 @@ import numpy as np
 from matplotlib.patches import Polygon as MplPoly, Rectangle
 
 ASSETS = Path(__file__).resolve().parent / "assets"
-VERDE = "#004F23"      # verde oficial IC/Jurema
-BEGE = "#DDCCA4"
-MAGENTA = "#E00080"    # acento Jurema
+VERDE = "#B82E60"      # magenta escuro — identidade Jurema nov/2026 (nome mantido por compatibilidade)
+BEGE = "#F8D7E4"
+MAGENTA = "#E0457B"    # acento Jurema
 
 UF_SIGLA = {"11": "RO", "12": "AC", "13": "AM", "14": "RR", "15": "PA", "16": "AP",
             "17": "TO", "21": "MA", "22": "PI", "23": "CE", "24": "RN", "25": "PB",
@@ -236,7 +236,7 @@ def gerar_mapa_tecnico(imovel, rppn, epsg, vertices_df, dados=None,
     # vértices numerados (ponto vermelho + número com halo, como no modelo)
     for i, (_, r) in enumerate(vertices_df.iterrows(), start=1):
         vx, vy = float(r["X"]), float(r["Y"])
-        ax.plot(vx, vy, "o", color="red", mec="#7a0000", ms=4.5, zorder=6)
+        ax.plot(vx, vy, "o", color=MAGENTA, mec="#7A1F44", ms=4.5, zorder=6)
         ax.annotate(str(i), (vx, vy), xytext=(4, 4), textcoords="offset points",
                     fontsize=6.5, weight="bold", color="black", zorder=6,
                     path_effects=[matplotlib.patheffects.withStroke(linewidth=2,
@@ -278,7 +278,7 @@ def gerar_mapa_tecnico(imovel, rppn, epsg, vertices_df, dados=None,
     tab.set_fontsize(fs)
     for (row, _c), cell in tab.get_celld().items():
         cell.set_linewidth(0.5)
-        cell.set_facecolor("#FFFFFF" if row % 2 else "#F1EBDD")
+        cell.set_facecolor("#FFFFFF" if row % 2 else BEGE)
         cell.set_alpha(0.92)
         if row == 0:
             cell.set_facecolor(VERDE)
@@ -323,7 +323,7 @@ def gerar_mapa_tecnico(imovel, rppn, epsg, vertices_df, dados=None,
     # 1) Cabeçalho com logos
     axh = fig.add_axes([PX, 0.875, PW, 0.080]); _caixa(axh)
     axl1 = fig.add_axes([PX + 0.004, 0.879, 0.075, 0.072]); _logo(axl1, "logo_ic_dark.jpg")
-    axl2 = fig.add_axes([PX + PW - 0.062, 0.879, 0.058, 0.072]); _logo(axl2, "logo_jurema_transparente.png")
+    axl2 = fig.add_axes([PX + PW - 0.062, 0.879, 0.058, 0.072]); _logo(axl2, "jurema_emblema.png")
     axh.text(0.5, 0.5, "INSTITUTO CERRADOS\nPROGRAMA JUREMA DE\nPROTEÇÃO AO CERRADO",
              transform=axh.transAxes, ha="center", va="center",
              fontsize=7.5, weight="bold", color="black", linespacing=1.5)
@@ -377,10 +377,10 @@ def gerar_mapa_tecnico(imovel, rppn, epsg, vertices_df, dados=None,
     for i, (tipo, txt) in enumerate(itens):
         yy = 0.76 - i * 0.155
         if tipo == "dot":
-            axg.plot(0.10, yy, "o", color="red", mec="#7a0000", ms=6,
+            axg.plot(0.10, yy, "o", color=MAGENTA, mec="#7A1F44", ms=6,
                      transform=axg.transAxes)
         elif tipo == "tri":
-            axg.plot(0.10, yy, "^", color="red", mec="darkred", ms=8,
+            axg.plot(0.10, yy, "^", color=MAGENTA, mec="#7A1F44", ms=8,
                      transform=axg.transAxes)
         elif tipo == "rppn":
             axg.add_patch(Rectangle((0.055, yy - 0.045), 0.09, 0.09,
@@ -413,9 +413,8 @@ def gerar_mapa_tecnico(imovel, rppn, epsg, vertices_df, dados=None,
     nome = dados.get("nome_rppn") or titulo or ""
     if nome:
         ax.text(0.5, 0.985, nome, transform=ax.transAxes, ha="center", va="top",
-                fontsize=11, weight="bold", color="white",
-                path_effects=[matplotlib.patheffects.withStroke(linewidth=3,
-                                                                foreground=VERDE)])
+                fontsize=11, weight="bold", color=VERDE, zorder=7,
+                bbox=dict(boxstyle="round,pad=.4", fc="white", ec=MAGENTA, lw=.8, alpha=.95))
 
     Path(out_png).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_png, facecolor="white")

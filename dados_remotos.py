@@ -92,6 +92,20 @@ def carregar(nome: str):
     return json.load(open(arq, encoding="utf-8")) if arq.exists() else None
 
 
+def listar(pasta: str) -> list[str]:
+    """Nomes dos arquivos .json dentro de `pasta` (ex.: 'solicitacoes'), ordenados."""
+    c = _cfg()
+    if not c:
+        d = DADOS_LOCAL / pasta
+        return sorted(p.name for p in d.glob("*.json")) if d.exists() else []
+    r = requests.get(API.format(repo=c["repo"], caminho=pasta), headers=_headers(c["token"]),
+                     params={"ref": c["branch"]}, timeout=30)
+    if r.status_code == 404:
+        return []
+    r.raise_for_status()
+    return sorted(x["name"] for x in r.json() if isinstance(x, dict) and x.get("name", "").endswith(".json"))
+
+
 def gravar(arquivos: dict[str, str], mensagem: str) -> str:
     """Grava {nome: conteúdo_texto}. -> descrição de onde foi gravado.
     Levanta RuntimeError se a API do GitHub recusar."""
@@ -99,6 +113,7 @@ def gravar(arquivos: dict[str, str], mensagem: str) -> str:
     if not c:
         DADOS_LOCAL.mkdir(exist_ok=True)
         for nome, conteudo in arquivos.items():
+            (DADOS_LOCAL / nome).parent.mkdir(parents=True, exist_ok=True)
             (DADOS_LOCAL / nome).write_text(conteudo, encoding="utf-8")
         return "gravado na pasta local dados/ (sem token do GitHub)"
     h = _headers(c["token"])

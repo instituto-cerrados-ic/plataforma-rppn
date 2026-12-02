@@ -56,7 +56,7 @@ def _b64(path):
 _LOGO_IC = _b64(ASSETS / "logo_ic.png")                    # branca (p/ fundo verde)
 _LOGO_JU = _b64(ASSETS / "logo_jurema_transparente.png")   # colorida (p/ chip branco)
 
-st.markdown(f"""
+_CABECALHO = (f"""
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -108,8 +108,20 @@ st.markdown(f"""
     '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>'
     '<path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'
     '</svg>Guia do Usuário</a>')
-    if (Path(__file__).resolve().parent / "static" / "guia_usuario.html").exists() else ""),
-    unsafe_allow_html=True)
+    if (Path(__file__).resolve().parent / "static" / "guia_usuario.html").exists() else ""))
+st.markdown(_CABECALHO, unsafe_allow_html=True)
+
+# --- Formulário PÚBLICO para proprietários (?formulario=1): não exige login ---
+if st.query_params.get("formulario"):
+    import re as _re
+    import formulario as FM
+    import dados_remotos as _DR
+    FM = importlib.reload(FM)
+    _DR = importlib.reload(_DR)
+    # cabeçalho sem o botão do guia (o guia é interno) e sem repetir o que já foi desenhado
+    st.session_state["_so_form"] = True
+    FM.render(_DR.gravar, "", VERDE, MAGENTA)
+    st.stop()
 
 
 # --- Autenticação: acesso restrito a contas @cerrados.org ------------------
@@ -163,6 +175,11 @@ _SVG = {
 }
 
 ss = st.session_state
+if "_prefill_pendente" in ss:          # cadastro pré-preenchido a partir de uma solicitação
+    for _k, _v in ss.pop("_prefill_pendente").items():
+        ss[_k] = _v
+    st.toast("Cadastro pré-preenchido com os dados do proprietário. Confira as abas RPPN, Imóvel e Proprietários.",
+             icon=":material/task_alt:")
 ss.setdefault("n_imoveis", 1)
 ss.setdefault("n_prop", 1)
 for role in ("imovel", "rppn"):
@@ -1227,6 +1244,74 @@ with abas[8]:
                               "rppns.geojson": json.dumps(_hgj, ensure_ascii=False)}
                     if _publicar_arquivos(_harqs, f"Sincroniza Harpia/IBRAM via plataforma ({_por})"):
                         ss.pop("harpia_up", None)
+                        st.rerun()
+
+    # ---- Solicitações de proprietários (formulário público) ----
+    import formulario as FM
+    FM = importlib.reload(FM)
+    with st.expander("Solicitações de proprietários (formulário público)", expanded=False, icon=":material/inbox:"):
+        _url_form = "https://plataforma-rppn.streamlit.app/?formulario=1"
+        st.markdown(
+            f"Envie ao proprietário interessado o link **{_url_form}** (não precisa de login). "
+            "Ele informa os dados iniciais e diz quais documentos indispensáveis já tem em mãos. "
+            "Cada resposta aparece aqui; daí você **cria a ficha de processo** e **pré-preenche o cadastro** "
+            "com um clique.")
+        try:
+            _nomes_sol = DR.listar(FM.PASTA)
+        except Exception as e:
+            _nomes_sol = []
+            st.error(f"Não consegui listar as solicitações: {e}")
+        _sols = [s for s in (DR.carregar(f"{FM.PASTA}/{n}") for n in _nomes_sol) if s]
+        _fil = st.radio("Mostrar", ["novas", "em andamento", "arquivadas", "todas"], horizontal=True, key="sol_fil",
+                        label_visibility="collapsed")
+        _mapa_fil = {"novas": "nova", "em andamento": "em andamento", "arquivadas": "arquivada"}
+        _vis = [s for s in _sols if _fil == "todas" or s.get("status", "nova") == _mapa_fil[_fil]]
+        if not _sols:
+            st.info("Nenhuma solicitação recebida ainda. Quando um proprietário enviar o formulário, ela aparece aqui.")
+        elif not _vis:
+            st.caption(f"Nenhuma solicitação “{_fil}”. Há {len(_sols)} no total.")
+        for s in sorted(_vis, key=lambda x: x["id"], reverse=True):
+            _p, _im, _r = s["proprietario"], s["imovel"], s["rppn"]
+            with st.container(border=True):
+                h1, h2 = st.columns([3, 1])
+                h1.markdown(f"**{FM.nome_rppn(s)}** — {_im['nome']}, {_im['municipio']}/{_im['uf']} · "
+                            f"RPPN ≈ {_r.get('area_ha') or '?'} ha de {_im.get('area_ha') or '?'} ha")
+                h2.markdown(f"<span style='background:{BEGE};border-radius:10px;padding:2px 10px;font-size:.8rem'>"
+                            f"{s.get('status','nova')}</span> &nbsp; <small>{s.get('enviado_em','')}</small>",
+                            unsafe_allow_html=True)
+                _cpf = _p.get("cpf", "")
+                st.markdown(f"Proprietário(a): **{_p['nome']}** · CPF ***.{_cpf[3:6]}.{_cpf[6:9]}-** · {_p['email']} · {_p['telefone']}"
+                            f" · {_p.get('estado_civil','')}"
+                            + (f" · **bem comum** — cônjuge: {s['conjuge'].get('nome','')}" if _im.get("bem_comum") == "Sim" else "")
+                            + f"\n\nMatrícula {_im['matricula']}" + (f" ({_im['cartorio']})" if _im.get("cartorio") else "")
+                            + (f" · CCIR {_im['ccir']}" if _im.get("ccir") else "") + (f" · NIRF {_im['nirf']}" if _im.get("nirf") else "")
+                            + (f" · CAR {_im['car']}" if _im.get("car") else "")
+                            + (f" · outros proprietários: {_im['outros_proprietarios']}" if _im.get("outros_proprietarios") else "")
+                            + f"\n\nLimite: {_r.get('limite','')}" + (f" · Motivação: _{_r['motivacao']}_" if _r.get("motivacao") else ""))
+                st.markdown("**Documentos (resposta do proprietário):**\n" + FM.resumo_documentos(s))
+                if s.get("observacoes"):
+                    st.caption("Observações: " + s["observacoes"])
+                if s.get("processo_id"):
+                    st.caption(f"Ficha de processo criada (id {s['processo_id']}) — veja na aba Processos.")
+                b1, b2, b3, _ = st.columns([1.4, 1.4, 1, 2])
+                if b1.button("Pré-preencher o cadastro", icon=":material/edit_document:", key=f"sol_pre_{s['id']}"):
+                    ss["_prefill_pendente"] = FM.para_prefill(s)
+                    st.rerun()
+                if b2.button("Criar ficha de processo", icon=":material/timeline:", key=f"sol_proc_{s['id']}",
+                             disabled=bool(s.get("processo_id"))):
+                    _proc = FM.para_processo(s, PR, _quem_curto)
+                    ss.proc_base["processos"].append(_proc)
+                    s["status"], s["processo_id"] = "em andamento", _proc["id"]
+                    if _publicar_arquivos({"processos.json": PR.serializar(ss.proc_base, _quem),
+                                           f"{FM.PASTA}/{s['id']}.json": json.dumps(s, ensure_ascii=False, indent=1)},
+                                          f"Ficha de processo criada a partir da solicitação {s['id']} ({_quem})"):
+                        ss.proc_sujo = False
+                        st.rerun()
+                _rot = "Arquivar" if s.get("status", "nova") != "arquivada" else "Reabrir"
+                if b3.button(_rot, icon=":material/archive:", key=f"sol_arq_{s['id']}"):
+                    s["status"] = "arquivada" if _rot == "Arquivar" else ("em andamento" if s.get("processo_id") else "nova")
+                    if _publicar_arquivos({f"{FM.PASTA}/{s['id']}.json": json.dumps(s, ensure_ascii=False, indent=1)},
+                                          f"Solicitação {s['id']}: {s['status']} ({_quem})"):
                         st.rerun()
 
     # ---- Completar dados à mão (polígono ou campos faltantes) ----

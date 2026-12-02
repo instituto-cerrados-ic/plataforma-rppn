@@ -191,9 +191,55 @@ def t_complementos():
     assert any(f["properties"]["rppnid"] == sem["rppnid"] for f in gj2["features"]), "polígono manual sumiu após sync"
 
 
+@teste("11. Formulário público abre sem login, valida e grava a solicitação (em cópia)")
+def t_formulario():
+    import os
+    import formulario as FM
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td) / "dados"
+        shutil.copytree(AQUI / "dados", tmp, ignore=shutil.ignore_patterns("solicitacoes"))
+        os.environ["PLATAFORMA_DADOS_DIR"] = str(tmp)
+        try:
+            at = AppTest.from_file(str(AQUI / "app.py"), default_timeout=240)
+            at.query_params["formulario"] = "1"
+            at.run()
+            assert not at.exception, [str(e.value)[:200] for e in at.exception]
+            assert not at.tabs, "o formulário público não pode mostrar as abas internas"
+            ti = {x.label: x for x in at.text_input}
+            ti["Nome completo *"].input("Maria da Silva Teste")
+            ti["CPF *"].input("529.982.247-25")           # CPF válido de exemplo
+            ti["E-mail *"].input("maria@exemplo.org")
+            ti["Telefone / WhatsApp (com DDD) *"].input("(61) 99999-0000")
+            ti["Nome da propriedade (fazenda, chácara, sítio) *"].input("Chácara Teste")
+            ti["Município *"].input("Pirenópolis")
+            ti["Área total do imóvel (ha) *"].input("48,5")
+            ti["Número da matrícula *"].input("12345")
+            ti["Área aproximada da RPPN (ha) *"].input("12")
+            at.checkbox[0].check()
+            [b for b in at.button if b.label == "Enviar solicitação"][0].click().run()
+            assert not at.exception, [str(e.value)[:200] for e in at.exception]
+            assert any("Recebemos" in s.value for s in at.success), [e.value for e in at.error]
+            arqs = list((tmp / "solicitacoes").glob("*.json"))
+            assert len(arqs) == 1, arqs
+            sol = json.loads(arqs[0].read_text(encoding="utf-8"))
+            assert sol["proprietario"]["cpf"] == "52998224725" and sol["consentimento"]
+        finally:
+            os.environ.pop("PLATAFORMA_DADOS_DIR", None)
+    # mapeamento para o cadastro e para a ficha
+    pre = FM.para_prefill(sol)
+    assert pre["rppn_nome"] == "RPPN Chácara Teste" and pre["im_0_registro_matricula"].startswith("12345")
+    assert pre["pr_0_cpf_cnpj"] == "52998224725" and pre["rppn_area"] == "12,0"
+    import processos as PR
+    proc = FM.para_processo(sol, PR, "teste")
+    assert proc["orgao"] == "ICMBio" and proc["solicitacao_id"] == sol["id"] and "1.1" in proc["tarefas"]
+    # validação pega erro
+    ruim = json.loads(json.dumps(sol)); ruim["proprietario"]["cpf"] = "111"; ruim["consentimento"] = False
+    assert len(FM.validar(ruim)) >= 2
+
+
 if __name__ == "__main__":
     for fn in [t_abas, t_guia, t_revisao_vazia, t_preencher, t_administrar, t_sync_ui,
-               t_processos, t_processos_gravar, t_sync_aditiva, t_complementos]:
+               t_processos, t_processos_gravar, t_sync_aditiva, t_complementos, t_formulario]:
         fn()
     falhas = 0
     for nome, okk, msg in resultados:

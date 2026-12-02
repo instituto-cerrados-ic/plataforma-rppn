@@ -362,13 +362,30 @@ técnica como colaboradora</b></td><td>Administrativo</td><td>SIMRPPN</td></tr>
 técnica</td><td>Plataforma → Processos</td></tr>
 <tr><td>Sincronizar SIMRPPN e Harpia (mensal ou quando houver novidade)</td><td>Responsável
 técnica</td><td>Plataforma → Administrar</td></tr>
+<tr><td>Enviar o formulário ao proprietário interessado e receber a resposta</td><td>Responsável
+técnica</td><td>Link ?formulario=1 → Administrar → Solicitações</td></tr>
 <tr><td>Preparar perímetro, mapa técnico e Excel de coordenadas de uma RPPN
 nova</td><td>Responsável técnica</td><td>Plataforma → abas RPPN a Revisão</td></tr>
 <tr><td>Clicar em “Finalizar requerimento” no SIMRPPN</td><td>Titular da conta (nunca a
 plataforma)</td><td>SIMRPPN</td></tr>
 </table>
 
-<h2>12. Envio ao SIMRPPN</h2>
+<h2>12. Formulário para proprietários (início de um processo)</h2>
+<p>Quando um(a) proprietário(a) manifesta interesse, envie o link
+<code>https://plataforma-rppn.streamlit.app/?formulario=1</code>. Ele abre <b>sem login</b>, leva uns
+10 minutos e pergunta: dados da pessoa (e do cônjuge, se o imóvel for bem comum do casal), dados do
+imóvel (nome, município, área, matrícula, CCIR, NIRF, CAR), a reserva pretendida (nome, área, se já
+sabe o limite, motivação) e a situação de cada <b>documento indispensável</b> — matrícula registrada,
+CCIR, NIRF/certidão negativa, identidade (RG ou CNH) e, se for o caso, documentos do cônjuge —
+com as respostas “tenho em mãos”, “preciso providenciar” ou “não sei o que é”. Ninguém anexa
+documento nessa etapa; só informa.</p>
+<p>As respostas chegam em <b>Administrar → “Solicitações de proprietários”</b>. Para cada uma, dois
+botões: <b>Pré-preencher o cadastro</b> (leva nome, área, matrícula, CCIR, CAR, contatos e
+proprietários para as abas RPPN, Imóvel e Proprietários — você só confere) e <b>Criar ficha de
+processo</b> (abre a ficha na aba Processos, com os contatos e a situação dos documentos anotados
+nas tarefas do passo 1). “Arquivar” tira da lista sem apagar.</p>
+
+<h2>13. Envio ao SIMRPPN</h2>
 <p>Na fase atual, a plataforma prepara e valida tudo. O <b>envio automático ao
 SIMRPPN</b> (com login gov.br) entra na fase 2 — você fará apenas a revisão final e o
 clique de “Finalizar requerimento” no próprio SIMRPPN, que é pessoal e

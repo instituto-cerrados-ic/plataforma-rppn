@@ -249,6 +249,32 @@ def checar_complementos(cj, ids_rppn):
        f"não são tocados pela sincronização")
 
 
+def checar_solicitacoes(pasta: Path):
+    d = pasta / "solicitacoes"
+    arqs = sorted(d.glob("*.json")) if d.exists() else []
+    if not arqs:
+        ok("solicitacoes/: nenhuma solicitação de proprietário (pasta opcional)")
+        return
+    n_ok = 0
+    for p in arqs:
+        try:
+            s = json.loads(p.read_text(encoding="utf-8"))
+        except Exception as e:
+            erro(f"solicitacoes/{p.name}: JSON inválido — {e}")
+            continue
+        if s.get("status", "nova") not in ("nova", "em andamento", "arquivada"):
+            erro(f"solicitacoes/{p.name}: status inválido {s.get('status')!r}")
+        if not s.get("consentimento"):
+            erro(f"solicitacoes/{p.name}: sem consentimento LGPD registrado")
+        cpf = str(s.get("proprietario", {}).get("cpf", ""))
+        if len(cpf) != 11 or not cpf.isdigit():
+            aviso(f"solicitacoes/{p.name}: CPF do proprietário fora do padrão (11 dígitos)")
+        if s.get("processo_id") and s.get("status") == "nova":
+            aviso(f"solicitacoes/{p.name}: tem ficha de processo mas status 'nova'")
+        n_ok += 1
+    ok(f"solicitacoes/: {len(arqs)} solicitação(ões) de proprietários lidas")
+
+
 def simular_sync(dados, arquivo: Path):
     """Aplica a sincronização em memória e prova que ela é ADITIVA."""
     sys.path.insert(0, str(AQUI))
@@ -302,6 +328,7 @@ def main():
     checar_geojson(dados["rppns.geojson"], ids)
     checar_processos(dados["processos.json"], ids)
     checar_complementos(dados.get("complementos.json"), ids)
+    checar_solicitacoes(pasta)
     if args.simular_sync:
         simular_sync(dados, Path(args.simular_sync))
     n_err = sum(1 for t, _ in achados if t == "ERRO")

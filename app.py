@@ -95,6 +95,23 @@ _CABECALHO = (f"""
     padding:8px 16px; border-radius:999px; text-decoration:none; white-space:nowrap;
     box-shadow:0 6px 18px rgba(224,69,123,.3); }}
   .ic-header a.guia:hover {{ background:{ACENTO_ESCURO}; color:#fff; }}
+  /* celular: emblema e título lado a lado, texto embaixo, logo + guia numa linha */
+  @media (max-width: 640px) {{
+    .block-container {{ padding-left:12px !important; padding-right:12px !important; padding-top:1.2rem !important; }}
+    .ic-header {{ flex-wrap:wrap; gap:10px 12px; padding:14px; border-radius:16px; align-items:flex-start; }}
+    .stMarkdown h2 {{ font-size:1.55rem !important; line-height:1.2; }}
+    .ic-header img.emblema {{ width:56px; height:56px; border-radius:12px; }}
+    .ic-header > div:nth-child(2) {{ flex:1 1 calc(100% - 70px); min-width:0; }}
+    .ic-header h1 {{ font-size:1.2rem; }}
+    .ic-header p {{ flex-basis:100%; font-size:.82rem; }}
+    .ic-header .direita {{ margin-left:0; flex:1 1 100%; flex-direction:row; align-items:center;
+      justify-content:space-between; }}
+    .ic-header img.ic {{ height:44px; }}
+    .ic-header a.guia {{ font-size:.8rem; padding:7px 12px; }}
+    .stTabs [data-baseweb="tab"] {{ padding:6px 10px; }}
+    .stTabs [data-baseweb="tab"] p {{ font-size:.82rem; }}
+    div[data-testid="stMetricValue"] {{ font-size:1.4rem; }}
+  }}
   .stTabs [data-baseweb="tab-list"] {{ gap:8px; flex-wrap:wrap; border-bottom:0; }}
   .stTabs [data-baseweb="tab"] {{ background:{CARTAO}; border:1px solid {LINHA}; border-radius:999px;
      padding:8px 14px; height:auto; transition:all .25s; }}

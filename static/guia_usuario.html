@@ -42,6 +42,18 @@
   footer { background:var(--marrom); color:#F5E6D3; text-align:center; padding:14px;
             font-size:.8rem; margin-top:34px; }
   code { background:#F3F6F8; border:1px solid #E4EBEF; padding:1px 6px; border-radius:4px; font-size:.85rem; }
+  /* celular */
+  @media (max-width: 640px) {
+    header { flex-wrap:wrap; padding:18px 16px; gap:12px; }
+    header .chip img { height:60px !important; width:60px !important; }
+    header > div { flex:1 1 calc(100% - 80px) !important; min-width:0; }
+    header > img { height:36px !important; }
+    h1 { font-size:1.3rem; }
+    h2 { font-size:1.15rem; }
+    main { padding:18px 16px; }
+    table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    td, th { min-width:110px; }
+  }
 </style>
 </head>
 <body>

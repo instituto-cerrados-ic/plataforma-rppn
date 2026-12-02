@@ -212,7 +212,12 @@ if st.query_params.get("guia"):
         st.download_button("Baixar o guia (HTML)", _html.encode("utf-8"),
                            file_name="guia_usuario_plataforma_rppn.html", mime="text/html",
                            icon=":material/download:")
-        _components.html(_html, height=7800, scrolling=True)
+        # o quadro do guia acompanha a altura do conteúdo (no celular o texto fica ~2x mais alto)
+        _ajuste = ("<script>(function(){function a(){try{var f=window.frameElement;if(!f)return;"
+                   "f.style.height=(document.documentElement.scrollHeight+20)+'px';}catch(e){}}"
+                   "window.addEventListener('load',a);window.addEventListener('resize',a);"
+                   "setTimeout(a,300);setTimeout(a,1500);})();</script>")
+        _components.html(_html.replace("</body>", _ajuste + "</body>"), height=7800, scrolling=False)
     else:
         st.error("Guia não encontrado.")
     st.stop()
@@ -475,16 +480,19 @@ def _tabela_rppns_html(dfv):
         rows.append("<tr>" + "".join(tds) + "</tr>")
     css = (
         "<style>"
-        ".tbl-adm{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:.85rem}"
+        ".tbl-adm{width:100%;min-width:780px;border-collapse:separate;border-spacing:0 6px;font-size:.85rem}"
+        ".tbl-adm td:first-child{min-width:190px;white-space:normal}"
         ".tbl-adm thead th{background:" + CARTAO + ";color:" + SUAVE + ";font-weight:700;font-size:.74rem;"
         "text-transform:uppercase;letter-spacing:.04em;padding:0 10px 2px;text-align:left;"
         "position:sticky;top:0;z-index:1}"
-        ".tbl-adm td{background:" + FUNDO + ";padding:9px 10px;border:0}"
+        ".tbl-adm td{background:" + FUNDO + ";padding:9px 10px;border:0;white-space:nowrap}"
         ".tbl-adm td:first-child{border-radius:12px 0 0 12px;font-weight:600}"
         ".tbl-adm td:last-child{border-radius:0 12px 12px 0}"
         ".tbl-adm tbody tr:hover td{background:" + PASTEL + "}"
         ".tbl-adm a{color:" + ACENTO_ESCURO + ";font-weight:700;text-decoration:none}"
-        ".tbl-adm-wrap{max-height:380px;overflow:auto}"
+        ".tbl-adm-wrap{max-height:380px;overflow:auto;-webkit-overflow-scrolling:touch}"
+        ".tbl-dica{display:none;font-size:.75rem;color:" + SUAVE + ";margin:0 0 4px}"
+        "@media (max-width:640px){.tbl-dica{display:block}}"
         ".chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700;white-space:nowrap}"
         ".chip-criada{background:rgba(28,158,110,.14);color:#15744F}"
         ".chip-tramite{background:rgba(224,69,123,.14);color:" + ACENTO_ESCURO + "}"
@@ -492,7 +500,8 @@ def _tabela_rppns_html(dfv):
         ".chip-arquivada{background:" + LINHA + ";color:" + SUAVE + "}"
         ".chip-outro{background:" + LINHA + ";color:" + SUAVE + "}"
         "</style>")
-    return (css + '<div class="tbl-adm-wrap"><table class="tbl-adm"><thead><tr>'
+    return (css + '<p class="tbl-dica">Deslize a tabela para o lado para ver todas as colunas.</p>'
+            '<div class="tbl-adm-wrap"><table class="tbl-adm"><thead><tr>'
             + th + "</tr></thead><tbody>" + "".join(rows)
             + "</tbody></table></div>")
 
@@ -968,18 +977,20 @@ with abas[7]:
                     x=alt.X("Completude (%):Q", scale=alt.Scale(domain=[0, 100]),
                             title="Tarefas concluídas (%)"),
                     y=alt.Y("Processo:N", sort="-x", title=None,
-                            axis=alt.Axis(labelLimit=220)),
+                            axis=alt.Axis(labelLimit=130, labelOverlap=False, labelFontSize=10.5)),
                     color=alt.Color("fase:N", title="Fase atual",
                                     scale=alt.Scale(domain=_dom, range=[CORES_FASE[k] for k in _dom]),
-                                    legend=alt.Legend(labelExpr="'Passo ' + datum.label",
+                                    legend=alt.Legend(labelExpr="'Passo ' + datum.label", orient="bottom",
+                                                      direction="horizontal",
                                                       values=sorted(dfp["fase"].unique()))),
                     tooltip=["Processo", "Fase", "Completude (%)", "Tarefas",
                              "Dias restantes (estim.)", "Previsão"])
                 txt = alt.Chart(dfp).mark_text(align="left", dx=4, fontSize=11).encode(
                     x="Completude (%):Q", y=alt.Y("Processo:N", sort="-x"),
                     text=alt.Text("Completude (%):Q", format=".0f"))
-                st.altair_chart((bar + txt).properties(height=max(200, 26 * len(dfp) + 40)),
-                                use_container_width=True)
+                st.altair_chart((bar + txt).properties(height=max(200, 28 * len(dfp)), width="container",
+                                                       padding={"right": 22, "left": 4, "top": 4, "bottom": 4})
+                                .configure_view(stroke=None), use_container_width=True)
         with g2:
             with st.container(border=True):
                 st.markdown("**Processos por fase**")
@@ -993,7 +1004,7 @@ with abas[7]:
                                     scale=alt.Scale(domain=list(CORES_FASE),
                                                     range=list(CORES_FASE.values()))),
                     tooltip=[alt.Tooltip("Fase:N"), alt.Tooltip("n:Q", title="Processos")]
-                ).properties(height=max(200, 26 * len(dfp) + 40))
+                ).properties(height=max(200, 26 * len(dfp) + 40), width="container")
                 st.altair_chart(bf, use_container_width=True)
 
         with st.container(border=True):
@@ -1077,15 +1088,18 @@ with abas[7]:
                         + f". **Faltam ≈ {r['dias_restantes']} dias** no ritmo previsto.")
 
             # barras por passo
-            dfs = pd.DataFrame([{"Passo": f"{ps['id']}. {ps['titulo']}", "pct": ps["pct"],
+            _curto = lambda t: (t[:26] + "…") if len(t) > 27 else t
+            dfs = pd.DataFrame([{"Passo": f"{ps['id']}. {_curto(ps['titulo'])}",
+                                 "Passo (completo)": f"{ps['id']}. {ps['titulo']}", "pct": ps["pct"],
                                  "fase": ps["id"], "Tarefas": f"{ps['feitas']}/{ps['n']}",
                                  "Dias previstos": ps["dias"]} for ps in r["passos"]])
             bp = alt.Chart(dfs).mark_bar().encode(
                 x=alt.X("pct:Q", scale=alt.Scale(domain=[0, 100]), title="Concluído (%)"),
-                y=alt.Y("Passo:N", sort=None, title=None, axis=alt.Axis(labelLimit=320)),
+                y=alt.Y("Passo:N", sort=None, title=None,
+                        axis=alt.Axis(labelLimit=170, labelOverlap=False)),
                 color=alt.Color("fase:N", legend=None,
                                 scale=alt.Scale(domain=list(CORES_FASE), range=list(CORES_FASE.values()))),
-                tooltip=["Passo", "Tarefas", "Dias previstos"]).properties(height=190)
+                tooltip=["Passo (completo)", "Tarefas", "Dias previstos"]).properties(height=230, width="container")
             st.altair_chart(bp, use_container_width=True)
 
         # tarefas por passo
@@ -1537,7 +1551,7 @@ with abas[8]:
                                                     range=list(CORES_STATUS.values()))),
                     tooltip=[alt.Tooltip("status:N", title="Status"),
                              alt.Tooltip("n:Q", title="RPPNs")]
-                ).properties(height=230)
+                ).properties(height=230, width="container")
                 st.altair_chart(ch, use_container_width=True)
         with g2:
             with st.container(border=True):
@@ -1550,10 +1564,12 @@ with abas[8]:
                                     legend=alt.Legend(title="UF")),
                     tooltip=[alt.Tooltip("uf:N", title="UF"),
                              alt.Tooltip("n:Q", title="RPPNs")])
-                pie = _base.mark_arc(innerRadius=45, outerRadius=95)
-                rot = _base.mark_text(radius=112, fontSize=12, fontWeight="bold").encode(
+                pie = _base.mark_arc(innerRadius=42, outerRadius=88)
+                rot = _base.mark_text(radius=103, fontSize=12, fontWeight="bold").encode(
                     text=alt.Text("n:Q"), color=alt.value(TEXTO))
-                st.altair_chart((pie + rot).properties(height=230), use_container_width=True)
+                st.altair_chart((pie + rot).properties(height=250, width="container",
+                                                       padding={"top": 12, "bottom": 6}),
+                                use_container_width=True)
 
         # ---- histograma anual de RPPNs criadas ----
         with st.container(border=True):
@@ -1576,9 +1592,8 @@ with abas[8]:
                 ).properties(height=240)
                 st.altair_chart(hb, use_container_width=True)
             else:
-                st.info("Sem datas de criação nos dados atuais. Rode "
-                        "`python coletar_rppns.py` (com o Chrome logado) para "
-                        "capturar as datas do Ato de Criação.")
+                st.info("Sem datas de criação nos dados atuais. Use **Sincronizar com o "
+                        "SIMRPPN** (acima) para trazer as datas do Ato de Criação.")
 
         # ---- tabela (card) — cabeçalho verde, no padrão da ferramenta ----
         with st.container(border=True):
@@ -1592,7 +1607,26 @@ with abas[8]:
                         "cinza=arquivada)")
             import folium
             from streamlit_folium import st_folium
-            madm = folium.Map(location=[-15.5, -48.0], zoom_start=6,
+            # enquadramento calculado antes de criar o mapa: o fit_bounds do Leaflet falha
+            # quando o mapa nasce dentro de uma aba ainda escondida (abre no mundo inteiro)
+            import math as _math
+            _ids_v = set(v["rppnid"].dropna().astype(int).tolist()) if "rppnid" in v else set()
+            _xs, _ys = [], []
+            for _f in (_gj_m or {}).get("features", []):
+                if _ids_v and _f["properties"].get("rppnid") not in _ids_v:
+                    continue
+                try:
+                    _b = shape(_f["geometry"]).bounds
+                    _xs += [_b[0], _b[2]]; _ys += [_b[1], _b[3]]
+                except Exception:
+                    pass
+            if _xs:
+                _centro = [(min(_ys) + max(_ys)) / 2, (min(_xs) + max(_xs)) / 2]
+                _ext = max(max(_xs) - min(_xs), (max(_ys) - min(_ys)) * 1.3, 0.02)
+                _zoom = int(max(4, min(13, _math.floor(_math.log2(600 / _ext)))))
+            else:
+                _centro, _zoom = [-15.5, -48.0], 6
+            madm = folium.Map(location=_centro, zoom_start=_zoom,
                               control_scale=True, tiles=None)
             folium.TileLayer(
                 tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
@@ -1601,7 +1635,7 @@ with abas[8]:
             folium.TileLayer(
                 tiles="https://server.arcgisonline.com/ArcGIS/rest/services/"
                       "World_Imagery/MapServer/tile/{z}/{y}/{x}",
-                attr="Esri World Imagery", name="Satélite").add_to(madm)
+                attr="Esri World Imagery", name="Satélite", show=False).add_to(madm)
             gj = _gj_m
             if gj and gj.get("features"):
                 ids_visiveis = set(v["rppnid"].dropna().astype(int).tolist()) \
@@ -1623,15 +1657,12 @@ with abas[8]:
                             fields=["nome", "uf", "status", "area_rppn_ha"],
                             aliases=["RPPN:", "UF:", "Status:", "Área (ha):"]))
                     capa.add_to(madm)
-                    b = capa.get_bounds()
-                    if b and b[0][0] is not None:
-                        madm.fit_bounds(b)
                 n_geo = len(feats_v)
             else:
                 n_geo = 0
             folium.LayerControl(collapsed=True).add_to(madm)
             st_folium(madm, use_container_width=True, height=450, key="mapa_adm")
             if n_geo < len(v):
-                st.info(f"O mapa mostra {n_geo} polígono(s) de {len(v)} RPPNs "
-                        "filtradas — rode o coletor (`python coletar_rppns.py`) com o "
-                        "Chrome logado para capturar os polígonos de todas.")
+                st.info(f"O mapa mostra {n_geo} polígono(s) de {len(v)} RPPNs filtradas. "
+                        "Para as que faltam: use **Sincronizar com o SIMRPPN** (acima) ou "
+                        "**Completar dados à mão** para enviar o polígono.")
